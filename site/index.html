@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>apt repository for Wings</title>
+  <style>:root { color-scheme: light dark } body { font: 16px/1.5 system-ui; max-width: 50rem; margin: 3rem auto; padding: 0 1rem } pre { overflow-x: auto }</style>
+</head>
+<body>
+  <h1>apt repository for Wings</h1>
+  <p>The command-line tool of <a href="https://github.com/CodebyCR/Wings">Wings</a> for Debian 12 or later and Ubuntu 22.04 or later.</p>
+  <pre>sudo mkdir -p /etc/apt/keyrings
+sudo curl -fsSL -o /etc/apt/keyrings/wings.gpg https://codebycr.github.io/apt/wings.gpg
+echo "deb [signed-by=/etc/apt/keyrings/wings.gpg] https://codebycr.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/wings.list
+sudo apt update
+sudo apt install wings</pre>
+  <p>More in the <a href="https://github.com/CodebyCR/apt">README</a>.</p>
+</body>
+</html>

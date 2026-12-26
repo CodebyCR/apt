@@ -1,0 +1,61 @@
+name: Publish
+
+# Builds the signed apt repository for the Wings release in VERSION and publishes it to GitHub Pages.
+on:
+  push:
+    branches: [main]
+    paths: ["VERSION", "wings.gpg", "site/**", ".github/workflows/publish.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    name: Publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: CodebyCR/Wings
+          path: wings
+      - run: sudo apt-get update && sudo apt-get install -y apt-utils gnupg
+
+      - name: Build and sign
+        env:
+          APT_SIGNING_KEY_ASC: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          GNUPGHOME=$(mktemp -d)
+          export GNUPGHOME
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+          printf '%s\n' "$APT_SIGNING_KEY_ASC" | gpg --batch --quiet --import
+          unset APT_SIGNING_KEY_ASC
+          wings/Scripts/build-apt-repository.sh "$(cat VERSION)" "$RUNNER_TEMP/site"
+          # Installed systems trust the key in this repository; another one would lock them out.
+          rm "$RUNNER_TEMP/site/wings.gpg"
+          cp wings.gpg site/index.html "$RUNNER_TEMP/site/"
+          gpgv --keyring ./wings.gpg "$RUNNER_TEMP/site/dists/stable/InRelease"
+
+      - name: Install from it
+        run: |
+          echo "deb [signed-by=$PWD/wings.gpg] file:$RUNNER_TEMP/site stable main" | sudo tee /etc/apt/sources.list.d/wings.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wings
+          [ "$(wings --version)" = "wings $(cat VERSION)" ]
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@v4
