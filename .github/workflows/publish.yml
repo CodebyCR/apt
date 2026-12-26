@@ -49,7 +49,10 @@ jobs:
 
       - name: Install from it
         run: |
-          echo "deb [signed-by=$PWD/wings.gpg] file:$RUNNER_TEMP/site stable main" | sudo tee /etc/apt/sources.list.d/wings.list
+          # apt reads as its own user, which can't look into the runner's home folder.
+          sudo cp -R "$RUNNER_TEMP/site" /srv/wings
+          sudo install -Dm 644 wings.gpg /etc/apt/keyrings/wings.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/wings.gpg] file:/srv/wings stable main" | sudo tee /etc/apt/sources.list.d/wings.list
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends wings
           [ "$(wings --version)" = "wings $(cat VERSION)" ]
